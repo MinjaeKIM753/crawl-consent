@@ -107,7 +107,7 @@ class Checker:
         purpose = Purpose(purpose)
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
-        path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        path = robots_mod.encode_path((parts.path or "/") + (f"?{parts.query}" if parts.query else ""))
         agents = [user_agent] if user_agent else self.agents[purpose]
         out: list[Signal] = []
 

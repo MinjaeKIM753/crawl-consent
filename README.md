@@ -49,6 +49,17 @@ Sites say "no AI" in five different places now. Most crawlers read one.
 | Page fetch | only when robots.txt has not said no already. `check_page=False` skips it |
 | Law | it reads what the site published. Copyright and terms of service are a separate question |
 
+## Checked against Google's tests
+
+Google's own robots.txt parser ships its test suite. The 142 checks in it that use plain strings are in [`tests/google/`](tests/google).
+
+| | Checks | Pass |
+|---|---|---|
+| RFC 9309 behaviour | 72 | 72 |
+| Google-only extensions | 70 | 69 |
+
+The one left is Google treating `/dir/index.html` as `/dir/`, which is not in the RFC. Running these found four real bugs in the first version, now fixed: an unknown line used to split a user-agent group, `User-agent: FOO BAR` did not match `foo`, `disallow /` without a colon was ignored, and non-ASCII paths were not percent-encoded.
+
 ## Install and run
 
 ```bash

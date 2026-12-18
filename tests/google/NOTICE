@@ -1,0 +1,3 @@
+cases.json is extracted from robots_test.cc in https://github.com/google/robotstxt
+Copyright 2019 Google LLC, licensed under the Apache License, Version 2.0.
+Only EXPECT lines written with plain string literals were taken (142 of them).

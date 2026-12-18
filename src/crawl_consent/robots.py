@@ -38,7 +38,7 @@ class RobotsTxt:
 
     def group_for(self, agent: str) -> Group | None:
         """Return the group that applies to `agent` (product token match, else `*`)."""
-        token = agent.lower()
+        token = agent.strip().lower()
         exact = [g for g in self.groups if token in (a.lower() for a in g.agents)]
         if exact:
             return _merge(exact)
@@ -109,28 +109,57 @@ def parse_content_signal(value: str) -> dict[str, bool]:
     return out
 
 
+def encode_path(path: str) -> str:
+    """Percent-encode non-ASCII characters as UTF-8 (RFC 9309 section 2.2.2)."""
+    if path.isascii():
+        return path
+    return "".join(c if c.isascii() else "".join(f"%{b:02X}" for b in c.encode("utf-8")) for c in path)
+
+
+_KEYS = {"user-agent", "allow", "disallow", "content-signal"}
+_TOKEN = re.compile(r"[A-Za-z_\-]+")
+
+
+def product_token(agent: str) -> str:
+    """'FOO BAR/1.0' -> 'FOO'. RFC 9309 matches on the product token, case-insensitively."""
+    agent = agent.strip()
+    if agent == "*":
+        return "*"
+    m = _TOKEN.match(agent)
+    return m[0] if m else ""
+
+
 def parse(text: str) -> RobotsTxt:
     robots = RobotsTxt()
     current: Group | None = None
     last_was_agent = False
     for raw in text.splitlines():
         line = raw.split("#", 1)[0].strip()
-        if not line or ":" not in line:
+        if not line:
             continue
-        key, value = (s.strip() for s in line.split(":", 1))
+        if ":" in line:
+            key, value = (s.strip() for s in line.split(":", 1))
+        else:
+            # "disallow /" with the colon missing: accepted when the key is one we know.
+            parts = line.split(None, 1)
+            if len(parts) != 2 or parts[0].lower() not in _KEYS:
+                continue
+            key, value = parts[0], parts[1].strip()
         key = key.lower()
         if key == "user-agent":
             if current is None or not last_was_agent:
                 current = Group()
                 robots.groups.append(current)
-            current.agents.append(value)
+            current.agents.append(product_token(value) or value)
             last_was_agent = True
             continue
+        if key not in ("allow", "disallow", "content-signal"):
+            continue  # unknown lines neither start nor end a group
         last_was_agent = False
         if key in ("allow", "disallow"):
             if current is None:
                 continue
-            path = value
+            path = encode_path(value)
             if path and not path.startswith(("/", "*")):
                 path = "/" + path
             current.rules.append(Rule(allow=(key == "allow"), pattern=path))
