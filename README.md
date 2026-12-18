@@ -98,8 +98,4 @@ Bring your own HTTP client with `Checker(fetch=...)`. It takes a URL and returns
 - [ ] `llms.txt` and `Link` headers
 - [ ] async checker, PyPI release
 
-## 한국어
-
-URL과 용도(학습, 검색, RAG)를 넣으면 가져가도 되는지 알려 줍니다. robots.txt 봇별 규칙, Content-Signal, ai.txt, TDMRep, `noai` 메타를 한 번에 읽고, 막혔다면 어느 파일 때문인지 같이 돌려줍니다.
-
 MIT.
