@@ -63,11 +63,19 @@ def urllib_fetch(url: str, timeout: float = 10.0, user_agent: str = DEFAULT_UA) 
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             body = r.read(512 * 1024).decode(r.headers.get_content_charset() or "utf-8", "replace")
-            return Response(r.status, {k: v for k, v in r.headers.items()}, body)
+            return Response(r.status, _headers(r.headers), body)
     except urllib.error.HTTPError as e:
-        return Response(e.code, {k: v for k, v in (e.headers or {}).items()}, "")
+        return Response(e.code, _headers(e.headers), "")
     except (urllib.error.URLError, TimeoutError, OSError):
         return Response(0)
+
+
+def _headers(msg) -> dict[str, str]:
+    """Keep repeated headers. Sites often send X-Robots-Tag more than once."""
+    out: dict[str, str] = {}
+    for k, v in (msg.items() if msg is not None else []):
+        out[k] = f"{out[k]}\n{v}" if k in out else v
+    return out
 
 
 class Checker:
@@ -83,6 +91,7 @@ class Checker:
         self.agents = {**AGENTS, **(agents or {})}
         self.check_page = check_page
         self._site: dict[str, tuple] = {}
+        self._pages: dict[str, Response] = {}
 
     # -- site-level files -------------------------------------------------
     def _site_files(self, origin: str):
@@ -113,7 +122,8 @@ class Checker:
 
         robots_status, robots, ai, tdm = self._site_files(origin)
 
-        # robots.txt (RFC 9309: 4xx = no restrictions, 5xx/unreachable = assume full disallow)
+        # robots.txt (RFC 9309: 4xx = no restrictions, 5xx/unreachable = assume full disallow).
+        # 429 is a rate limit, not a missing file, so it counts as unreachable like Google does.
         if robots is not None:
             denied, allowed_explicit = [], []
             for agent in agents:
@@ -133,7 +143,7 @@ class Checker:
                 out.append(Signal("content-signal", "deny", f"{key}=no"))
             elif True in values:
                 out.append(Signal("content-signal", "allow", f"{key}=yes"))
-        elif robots_status >= 500 or robots_status == 0:
+        elif robots_status >= 500 or robots_status in (0, 429):
             out.append(Signal("robots.txt", "deny", f"robots.txt unreachable (status {robots_status}); RFC 9309 says assume disallow"))
         else:
             out.append(Signal("robots.txt", "none", f"robots.txt not available (status {robots_status}); RFC 9309 treats 4xx as no restrictions"))
@@ -157,7 +167,9 @@ class Checker:
 
         # The page itself: headers and meta tags
         if self.check_page and not any(s.verdict == "deny" and s.source == "robots.txt" for s in out):
-            page = self.fetch(url)
+            if url not in self._pages:
+                self._pages[url] = self.fetch(url)
+            page = self._pages[url]
             if page.status == 200:
                 html = page.text if "html" in _ctype(page.headers) else None
                 ps = sig.parse_page(html, page.headers)

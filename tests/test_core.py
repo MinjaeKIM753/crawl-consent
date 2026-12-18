@@ -163,3 +163,31 @@ def test_site_files_cached():
     c.check(O + "/a")
     c.check(O + "/b", "search")
     assert sum(u.endswith("/robots.txt") for u in calls) == 1
+
+
+def test_robots_429_means_disallow():
+    d = Checker(site({O + "/robots.txt": Response(429)})).check(O + "/a", "search")
+    assert not d.allowed
+
+
+def test_page_fetched_once_for_several_purposes():
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        return Response(200, {"Content-Type": "text/html"}, "<html></html>") if url == O + "/a" else Response(404)
+
+    c = Checker(fetch)
+    for p in ("train", "search", "rag"):
+        c.check(O + "/a", p)
+    assert calls.count(O + "/a") == 1
+
+
+def test_repeated_headers_are_kept():
+    from email.message import Message
+    from crawl_consent.core import _headers
+    m = Message()
+    m["X-Robots-Tag"] = "noindex"
+    m["X-Robots-Tag"] = "noai"
+    ps = S.parse_page(None, _headers(m))
+    assert ps.robots["robots"] == {"noindex", "noai"}
