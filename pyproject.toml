@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "crawl-consent"
+version = "0.1.0"
+description = "Decide whether a URL may be crawled for AI training, search, or RAG: robots.txt, Content-Signal, ai.txt, TDMRep and noai meta in one call."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Minjae Kim" }]
+keywords = ["robots.txt", "crawler", "ai", "llm", "tdmrep", "ai.txt", "content-signals", "opt-out"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+crawl-consent = "crawl_consent.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/MinjaeKIM753/crawl-consent"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
