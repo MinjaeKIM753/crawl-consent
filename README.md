@@ -1,7 +1,7 @@
 # crawl-consent
 
 <p align="center">
-  <img src="header.png" alt="crawl-consent" width="640">
+  <img src="header.png" alt="crawl-consent: reads robots.txt, Content-Signal, ai.txt, TDMRep and noai tags and says whether an AI crawler may use a page for training, search or RAG." width="820">
 </p>
 
 <p align="center">
